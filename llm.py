@@ -1,108 +1,40 @@
-import requests
 import base64
-from io import BytesIO
 import os
+from io import BytesIO
 
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
+import requests
+
+
+def _generate(prompt, *, images=None, timeout=180):
+    base = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
+    model = os.getenv("OLLAMA_MODEL", "gemma3:4b")
+    headers = {}
+    if base == "https://ollama.com":
+        key = os.getenv("OLLAMA_API_KEY")
+        if not key:
+            raise RuntimeError("Set OLLAMA_API_KEY in the service environment.")
+        headers["Authorization"] = f"Bearer {key}"
+    payload = {"model": model, "prompt": prompt, "stream": False}
+    if images:
+        payload["images"] = images
+    response = requests.post(f"{base}/api/generate", headers=headers,
+                             json=payload, timeout=timeout)
+    response.raise_for_status()
+    return response.json()["response"]
+
 
 def generate_response(prompt):
-
-    url = f"{OLLAMA_BASE_URL}/api/generate"
-
-    data = {
-        "model": "gemma3:4b",
-        "prompt": prompt,
-        "stream": False
-    }
-
-    response = requests.post(
-        url,
-        json=data,
-        timeout=180
-    )
-
-    response.raise_for_status()
-
-    return response.json()["response"]
+    return _generate(prompt)
 
 
-# Test the AI model
+def generate_image_response(image, prompt):
+    preview = image.convert("RGB")
+    preview.thumbnail((1280, 1280))
+    buffer = BytesIO()
+    preview.save(buffer, format="PNG")
+    encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+    return _generate(prompt, images=[encoded], timeout=300)
+
+
 if __name__ == "__main__":
-
-    result = generate_response(
-        "Explain artificial intelligence in three simple sentences."
-    )
-
-    print(result)
-
-# Generate AI response for images
-def generate_image_response(image, prompt):
-
-    url = f"{OLLAMA_BASE_URL}/api/generate"
-
-    # Prepare image
-    image_copy = image.convert("RGB")
-    image_copy.thumbnail((1280, 1280))
-
-    buffer = BytesIO()
-
-    image_copy.save(buffer, format="PNG")
-
-    # Convert image into Base64
-    encoded_image = base64.b64encode(
-        buffer.getvalue()
-    ).decode("utf-8")
-
-    # Send image and question to Gemma 3
-    data = {
-        "model": "gemma3:4b",
-        "prompt": prompt,
-        "images": [encoded_image],
-        "stream": False
-    }
-
-    response = requests.post(
-        url,
-        json=data,
-        timeout=300
-    )
-
-    response.raise_for_status()
-
-    return response.json()["response"]
-
-# Generate AI response for images
-def generate_image_response(image, prompt):
-
-    url = f"{OLLAMA_BASE_URL}/api/generate"
-
-    # Prepare image
-    image_copy = image.convert("RGB")
-    image_copy.thumbnail((1280, 1280))
-
-    buffer = BytesIO()
-
-    image_copy.save(buffer, format="PNG")
-
-    # Convert image into Base64
-    encoded_image = base64.b64encode(
-        buffer.getvalue()
-    ).decode("utf-8")
-
-    # Send image and question to Gemma 3
-    data = {
-        "model": "gemma3:4b",
-        "prompt": prompt,
-        "images": [encoded_image],
-        "stream": False
-    }
-
-    response = requests.post(
-        url,
-        json=data,
-        timeout=300
-    )
-
-    response.raise_for_status()
-
-    return response.json()["response"]
+    print(generate_response("Explain artificial intelligence in three simple sentences."))
