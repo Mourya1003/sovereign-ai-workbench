@@ -1,10 +1,13 @@
 import requests
 import base64
 from io import BytesIO
+import os
+
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
 
 def generate_response(prompt):
 
-    url = "http://127.0.0.1:11434/api/generate"
+    url = f"{OLLAMA_BASE_URL}/api/generate"
 
     data = {
         "model": "gemma3:4b",
@@ -35,7 +38,7 @@ if __name__ == "__main__":
 # Generate AI response for images
 def generate_image_response(image, prompt):
 
-    url = "http://127.0.0.1:11434/api/generate"
+    url = f"{OLLAMA_BASE_URL}/api/generate"
 
     # Prepare image
     image_copy = image.convert("RGB")
@@ -71,7 +74,7 @@ def generate_image_response(image, prompt):
 # Generate AI response for images
 def generate_image_response(image, prompt):
 
-    url = "http://127.0.0.1:11434/api/generate"
+    url = f"{OLLAMA_BASE_URL}/api/generate"
 
     # Prepare image
     image_copy = image.convert("RGB")
